@@ -99,7 +99,7 @@ only apply this function to MC estimates where all data sources are
 independent (e.g., different species).
 }
 \examples{
-\donttest{
+\dontshow{if (interactive() && curl::has_internet() && Sys.getenv("API_KEY")!="") withAutoprint(\{ # examplesIf}
 data('OVENdata')
 ovenPsi <- estTransition(isGL = OVENdata$isGL, #Logical vector:light-level GL(T)
                  isTelemetry = !OVENdata$isGL,
@@ -139,8 +139,7 @@ ovenEst
 theorEst
 diff1 <- diffMC(estimates = list(Ovenbird = ovenEst, Theorybird = theorEst),
                 nSamples = 10000, returnSamples = TRUE)
-
-}
+\dontshow{\}) # examplesIf}
 }
 \references{
 Cohen, E. B., C. S. Rushing, F. R. Moore, M. T. Hallworth, J. A. Hostetler,

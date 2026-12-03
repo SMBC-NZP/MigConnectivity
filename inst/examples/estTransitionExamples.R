@@ -56,7 +56,7 @@
 
   # Treat all data as is
   Combined.psi <- estTransition(isGL=OVENdata$isGL,
-                          isTelemetry = !OVENdata$isGL,
+                                isTelemetry = !OVENdata$isGL,
                   geoBias = OVENdata$geo.bias, # Light-level GL location bias
                   geoVCov = OVENdata$geo.vcov, # Location covariance matrix
                   targetSites = OVENdata$targetSites, # Nonbreeding/target sites
@@ -255,98 +255,100 @@
   ##############################################################################
   # Example 5 (all raster, from our OVEN example)
   ##############################################################################
-  getCSV <- function(filename) {
-    tmp <- tempdir()
-    url1 <- paste0(
-      'https://github.com/SMBC-NZP/MigConnectivity/blob/master/data-raw/',
-                   filename, '?raw=true')
-    temp <- paste(tmp, filename, sep = '/')
-    utils::download.file(url1, temp, mode = 'wb')
-    csv <- read.csv(temp)
-    unlink(temp)
-    return(csv)
+  if (interactive() && Sys.getenv("API_KEY") != "") {
+    getCSV <- function(filename) {
+      tmp <- tempdir()
+      url1 <- paste0(
+        'https://github.com/SMBC-NZP/MigConnectivity/blob/master/data-raw/',
+                     filename, '?raw=true')
+      temp <- paste(tmp, filename, sep = '/')
+      utils::download.file(url1, temp, mode = 'wb')
+      csv <- read.csv(temp)
+      unlink(temp)
+      return(csv)
 
+    }
+
+    getRDS <- function(speciesDist) {
+      tmp <- tempdir()
+      extension <- '.rds'
+      filename <- paste0(speciesDist, extension)
+      url1 <- paste0(
+        'https://github.com/SMBC-NZP/MigConnectivity/blob/master/data-raw/Spatial_Layers/',
+                     filename, '?raw=true')
+      temp <- paste(tmp, filename, sep = '/')
+      utils::download.file(url1, temp, mode = 'wb')
+      shp <- readRDS(temp)
+      unlink(temp)
+      return(shp)
+    }
+    OVENdist <- getRDS("OVENdist")
+
+    OVENdist <- sf::st_as_sf(OVENdist)
+
+    OVENdist <- sf::st_transform(OVENdist, 4326)
+
+    OVENvals <- getCSV("deltaDvalues.csv")
+
+    OVENvals <- OVENvals[grep(x=OVENvals$Sample,"NH", invert = TRUE),]
+
+    originSites <- getRDS("originSites")
+    originSites <- sf::st_as_sf(originSites)
+
+    EVER <- length(grep(x=OVENvals$Sample,"EVER"))
+    JAM <- length(grep(x=OVENvals$Sample,"JAM"))
+
+    originRelAbund <- matrix(c(EVER,JAM),nrow = 1,byrow = TRUE)
+    originRelAbund <- prop.table(originRelAbund,1)
+
+    op <- sf::st_centroid(originSites)
+
+    originPoints <- array(NA,c(EVER+JAM,2), list(NULL, c("x","y")))
+    originPoints[grep(x=OVENvals$Sample,"JAM"),1] <- sf::st_coordinates(op)[1,1]
+    originPoints[grep(x=OVENvals$Sample,"JAM"),2] <- sf::st_coordinates(op)[1,2]
+    originPoints[grep(x=OVENvals$Sample,"EVER"),1]<-sf::st_coordinates(op)[2,1]
+    originPoints[grep(x=OVENvals$Sample,"EVER"),2]<-sf::st_coordinates(op)[2,2]
+
+    originPoints <- sf::st_as_sf(data.frame(originPoints),
+                                 coords = c("x", "y"),
+                                 crs = sf::st_crs(originSites))
+
+    iso <- isoAssign(isovalues = OVENvals[,2],
+                     isoSTD = 12,       # this value is for demonstration only
+                     intercept = -10,   # this value is for demonstration only
+                     slope = 0.8,       # this value is for demonstration only
+                     odds = NULL,
+                     restrict2Likely = FALSE,
+                     nSamples = 1000,
+                     sppShapefile = terra::vect(OVENdist),
+                     assignExtent = c(-179,-60,15,89),
+                     element = "Hydrogen",
+                     period = "GrowingSeason",#for demonstration only
+                     seed = 12345,
+                     verbose=1)
+
+
+    nAnimals <- dim(iso$probassign)[3]
+    isGL <-rep(FALSE, nAnimals); isRaster <- rep(TRUE, nAnimals)
+    isProb <- rep(FALSE, nAnimals); isTelemetry <- rep(FALSE, nAnimals)
+    targetSites <- sf::st_as_sf(iso$targetSites)
+    targetSites <- sf::st_make_valid(targetSites)
+    targetSites <- sf::st_union(targetSites, by_feature = TRUE)
+
+
+    system.time(psi5 <-
+                  estTransition(isGL = isGL,
+                                isRaster = isRaster,
+                                isProb = isProb,
+                                isTelemetry = isTelemetry,
+                                targetSites = targetSites,
+                                resampleProjection = resampleProjection,
+                                targetRaster = iso,
+                                originSites = originSites,
+                                originPoints = originPoints,
+                                captured = rep("origin", nAnimals),
+                                verbose = 2,
+                                nSamples = nSamplesTry))
+    psi5
   }
-
-  getRDS <- function(speciesDist) {
-    tmp <- tempdir()
-    extension <- '.rds'
-    filename <- paste0(speciesDist, extension)
-    url1 <- paste0(
-      'https://github.com/SMBC-NZP/MigConnectivity/blob/master/data-raw/Spatial_Layers/',
-                   filename, '?raw=true')
-    temp <- paste(tmp, filename, sep = '/')
-    utils::download.file(url1, temp, mode = 'wb')
-    shp <- readRDS(temp)
-    unlink(temp)
-    return(shp)
-  }
-  OVENdist <- getRDS("OVENdist")
-
-  OVENdist <- sf::st_as_sf(OVENdist)
-
-  OVENdist <- sf::st_transform(OVENdist, 4326)
-
-  OVENvals <- getCSV("deltaDvalues.csv")
-
-  OVENvals <- OVENvals[grep(x=OVENvals$Sample,"NH", invert = TRUE),]
-
-  originSites <- getRDS("originSites")
-  originSites <- sf::st_as_sf(originSites)
-
-  EVER <- length(grep(x=OVENvals$Sample,"EVER"))
-  JAM <- length(grep(x=OVENvals$Sample,"JAM"))
-
-  originRelAbund <- matrix(c(EVER,JAM),nrow = 1,byrow = TRUE)
-  originRelAbund <- prop.table(originRelAbund,1)
-
-  op <- sf::st_centroid(originSites)
-
-  originPoints <- array(NA,c(EVER+JAM,2), list(NULL, c("x","y")))
-  originPoints[grep(x = OVENvals$Sample,"JAM"),1] <- sf::st_coordinates(op)[1,1]
-  originPoints[grep(x = OVENvals$Sample,"JAM"),2] <- sf::st_coordinates(op)[1,2]
-  originPoints[grep(x = OVENvals$Sample,"EVER"),1]<-sf::st_coordinates(op)[2,1]
-  originPoints[grep(x = OVENvals$Sample,"EVER"),2]<-sf::st_coordinates(op)[2,2]
-
-  originPoints <- sf::st_as_sf(data.frame(originPoints),
-                               coords = c("x", "y"),
-                               crs = sf::st_crs(originSites))
-
-  iso <- isoAssign(isovalues = OVENvals[,2],
-                   isoSTD = 12,       # this value is for demonstration only
-                   intercept = -10,   # this value is for demonstration only
-                   slope = 0.8,       # this value is for demonstration only
-                   odds = NULL,
-                   restrict2Likely = FALSE,
-                   nSamples = 1000,
-                   sppShapefile = terra::vect(OVENdist),
-                   assignExtent = c(-179,-60,15,89),
-                   element = "Hydrogen",
-                   period = "GrowingSeason",#this setting for demonstration only
-                   seed = 12345,
-                   verbose=1)
-
-
-  nAnimals <- dim(iso$probassign)[3]
-  isGL <-rep(FALSE, nAnimals); isRaster <- rep(TRUE, nAnimals)
-  isProb <- rep(FALSE, nAnimals); isTelemetry <- rep(FALSE, nAnimals)
-  targetSites <- sf::st_as_sf(iso$targetSites)
-  targetSites <- sf::st_make_valid(targetSites)
-  targetSites <- sf::st_union(targetSites, by_feature = TRUE)
-
-
-  system.time(psi5 <-
-                estTransition(isGL = isGL,
-                              isRaster = isRaster,
-                              isProb = isProb,
-                              isTelemetry = isTelemetry,
-                              targetSites = targetSites,
-                              resampleProjection = resampleProjection,
-                              targetRaster = iso,
-                              originSites = originSites,
-                              originPoints = originPoints,
-                              captured = rep("origin", nAnimals),
-                              verbose = 2,
-                              nSamples = nSamplesTry))
-  psi5
 }

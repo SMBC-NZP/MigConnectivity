@@ -149,47 +149,47 @@ samples expressed in array form.
 \examples{
 \donttest{
   set.seed(101)
-  # Uncertainty in detection (RMark estimates)
-  # Number of resampling iterations for generating confidence intervals
-  nSamplesCMR <- 100
-  nSimulationsCMR <- 10
-
   # the second intermediate psi scenario, the "low" level
   psiTrue <- samplePsis[["Low"]]
   originRelAbundTrue <- rep(0.25, 4)
   trueNMC <- calcNMC(psiTrue, originRelAbund = originRelAbundTrue)
   trueNMC
+  if (interactive() && Sys.getenv("API_KEY") != "") {
+    # Uncertainty in detection (RMark estimates)
+    # Number of resampling iterations for generating confidence intervals
+    nSamplesCMR <- 100
+    nSimulationsCMR <- 10
 
-  # Storage matrix for samples
-  cmrNMCSample <- matrix(NA, nSamplesCMR, nSimulationsCMR)
-  summaryCMR <- data.frame(Simulation = 1:nSimulationsCMR, True=trueNMC$NMC,
-                           mean=NA, se=NA, lcl=NA, ucl=NA)
-  # Get 'RMark' psi estimates and estimate MC from each
-  for (r in 1:nSimulationsCMR) {
-    cat("Simulation",r,"of",nSimulationsCMR,"\n")
-    # Note: getCMRexample() requires a valid internet connection and that GitHub
-    # is accessible
-    fm <- getCMRexample(r)
-    results <- estNMC(psi = fm,
-                      originSites = 5:8, targetSites = c(3,2,1,4),
-                      nSamples = nSamplesCMR, verbose = 0)
-    cmrNMCSample[ , r] <- results$NMC$sample
-    summaryCMR$mean[r] <- results$NMC$mean
-    summaryCMR$se[r] <- results$NMC$se
-    # Calculate confidence intervals using quantiles of sampled MC
-    summaryCMR[r, c('lcl', 'ucl')] <- results$NMC$simpleCI
+    # Storage matrix for samples
+    cmrNMCSample <- matrix(NA, nSamplesCMR, nSimulationsCMR)
+    summaryCMR <- data.frame(Simulation = 1:nSimulationsCMR, True=trueNMC$NMC,
+                             mean=NA, se=NA, lcl=NA, ucl=NA)
+    # Get 'RMark' psi estimates and estimate MC from each
+    for (r in 1:nSimulationsCMR) {
+      cat("Simulation",r,"of",nSimulationsCMR,"\n")
+      # Note: getCMRexample() requires a valid internet connection and that GitHub
+      # is accessible
+      fm <- getCMRexample(r)
+      results <- estNMC(psi = fm,
+                        originSites = 5:8, targetSites = c(3,2,1,4),
+                        nSamples = nSamplesCMR, verbose = 0)
+      cmrNMCSample[ , r] <- results$NMC$sample
+      summaryCMR$mean[r] <- results$NMC$mean
+      summaryCMR$se[r] <- results$NMC$se
+      # Calculate confidence intervals using quantiles of sampled MC
+      summaryCMR[r, c('lcl', 'ucl')] <- results$NMC$simpleCI
+    }
+
+    summaryCMR <- transform(summaryCMR, coverage = (True>=lcl & True<=ucl))
+    summaryCMR
+    summary(summaryCMR)
+    biasCMR <- mean(summaryCMR$mean) - trueNMC$NMC
+    biasCMR
+    mseCMR <- mean((summaryCMR$mean - trueNMC$NMC)^2)
+    mseCMR
+    rmseCMR <- sqrt(mseCMR)
+    rmseCMR
   }
-
-  summaryCMR <- transform(summaryCMR, coverage = (True>=lcl & True<=ucl))
-  summaryCMR
-  summary(summaryCMR)
-  biasCMR <- mean(summaryCMR$mean) - trueNMC$NMC
-  biasCMR
-  mseCMR <- mean((summaryCMR$mean - trueNMC$NMC)^2)
-  mseCMR
-  rmseCMR <- sqrt(mseCMR)
-  rmseCMR
-
   # Simulation of BBS data to quantify uncertainty in relative abundance
   nSamplesAbund <- 700 #1700 are stored
   nSimulationsAbund <- 10

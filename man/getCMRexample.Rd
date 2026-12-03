@@ -15,12 +15,17 @@ RMark object
 }
 \description{
 Get a dataset containing RMark transition probability estimates from
-simulated mark-recapture-recovery data from Cohen et al. (2014).  These all
+simulated mark-recapture-recovery data from Cohen et al. (2014). These all
 represent the intermediate scenario for all settings (moderate connectivity,
 low re-encounter, 100,000 banded in each breeding area).  Each estimate can
-be used in \code{estMC} function to estimate MC with uncertainty.  Requires
+be used in \code{estMC} function to estimate MC with uncertainty. Requires
 internet connection.
 }
+\references{
+Cohen, E. B., J. A. Hostetler, J. A. Royle, and P. P. Marra. 2014. Estimating
+migratory connectivity of birds when re-encounter probabilities are
+heterogeneous. Ecology and Evolution 4: 1659–1670. \doi{10.1002/ece3.1059}
+}
 \seealso{
-\code{\link{estMC}}
+\code{\link{estStrength}}, \code{\link{estMC}}
 }

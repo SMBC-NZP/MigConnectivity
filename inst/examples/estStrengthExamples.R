@@ -1,9 +1,4 @@
 \donttest{
-  set.seed(101)
-  # Uncertainty in detection (RMark estimates) with equal abundances
-  # Number of resampling iterations for generating confidence intervals
-  nSamplesCMR <- 100
-  nSimulationsCMR <- 10
   originPos13 <- matrix(c(rep(seq(-99, -81, 2), each = 10),
                           rep(seq(49, 31, -2), 10)), 100, 2)
   targetPos13 <- matrix(c(rep(seq(-79, -61, 2), each = 10),
@@ -22,42 +17,47 @@
   psiTrue <- samplePsis[["Low"]]
   trueMC <- calcMC(originDist, targetDist, originRelAbundTrue, psiTrue)
   trueMC
+  set.seed(101)
+  if (interactive() && Sys.getenv("API_KEY") != "") {
+    # Uncertainty in detection (RMark estimates) with equal abundances
+    # Number of resampling iterations for generating confidence intervals
+    nSamplesCMR <- 100
+    nSimulationsCMR <- 10
 
-  # Storage matrix for samples
-  cmrMCSample <- matrix(NA, nSamplesCMR, nSimulationsCMR)
-  summaryCMR <- data.frame(Simulation = 1:nSimulationsCMR, True=trueMC,
-                           mean=NA, se=NA, lcl=NA, ucl=NA)
-  # Get 'RMark' psi estimates and estimate MC from each
-  for (r in 1:nSimulationsCMR) {
-    cat("Simulation",r,"of",nSimulationsCMR,"\n")
-    # Note: getCMRexample() requires a valid internet connection and that GitHub
-    # is accessible
-    fm <- getCMRexample(r)
-    results <- estStrength(originRelAbund = originRelAbundTrue, psi = fm,
-                     originDist = originDist, targetDist = targetDist,
-                     originSites = 5:8, targetSites = c(3,2,1,4),
-                     nSamples = nSamplesCMR, verbose = 0,
-                     sampleSize = length(grep('[2-5]', fm$data$data$ch)))
-    cmrMCSample[ , r] <- results$MC$sample
-    summaryCMR$mean[r] <- results$MC$mean
-    summaryCMR$se[r] <- results$MC$se
-    # Calculate confidence intervals using quantiles of sampled MC
-    summaryCMR[r, c('lcl', 'ucl')] <- results$MC$simpleCI
+    # Storage matrix for samples
+    cmrMCSample <- matrix(NA, nSamplesCMR, nSimulationsCMR)
+    summaryCMR <- data.frame(Simulation = 1:nSimulationsCMR, True=trueMC,
+                             mean=NA, se=NA, lcl=NA, ucl=NA)
+    # Get 'RMark' psi estimates and estimate MC from each
+    for (r in 1:nSimulationsCMR) {
+      cat("Simulation",r,"of",nSimulationsCMR,"\n")
+      # Note: getCMRexample() requires a valid internet connection and that
+      # GitHub is accessible
+      fm <- getCMRexample(r)
+      results <- estStrength(originRelAbund = originRelAbundTrue, psi = fm,
+                       originDist = originDist, targetDist = targetDist,
+                       originSites = 5:8, targetSites = c(3,2,1,4),
+                       nSamples = nSamplesCMR, verbose = 0,
+                       sampleSize = length(grep('[2-5]', fm$data$data$ch)))
+      cmrMCSample[ , r] <- results$MC$sample
+      summaryCMR$mean[r] <- results$MC$mean
+      summaryCMR$se[r] <- results$MC$se
+      # Calculate confidence intervals using quantiles of sampled MC
+      summaryCMR[r, c('lcl', 'ucl')] <- results$MC$simpleCI
+    }
+
+    summaryCMR <- transform(summaryCMR, coverage = (True>=lcl & True<=ucl))
+    summaryCMR
+    summary(summaryCMR)
+    biasCMR <- mean(summaryCMR$mean) - trueMC
+    biasCMR
+    mseCMR <- mean((summaryCMR$mean - trueMC)^2)
+    mseCMR
+    rmseCMR <- sqrt(mseCMR)
+    rmseCMR
   }
 
-  summaryCMR <- transform(summaryCMR, coverage = (True>=lcl & True<=ucl))
-  summaryCMR
-  summary(summaryCMR)
-  biasCMR <- mean(summaryCMR$mean) - trueMC
-  biasCMR
-  mseCMR <- mean((summaryCMR$mean - trueMC)^2)
-  mseCMR
-  rmseCMR <- sqrt(mseCMR)
-  rmseCMR
-
-
   # Simulation of BBS data to quantify uncertainty in relative abundance
-
   nSamplesAbund <- 700 #1700 are stored
   nSimulationsAbund <- 10
   #\dontrun{

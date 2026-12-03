@@ -3532,17 +3532,21 @@ estMantel <- function(targetPoints = NULL, originPoints = NULL, isGL,
 #' transition probability estimates obtained from simulated data
 #'
 #' Get a dataset containing RMark transition probability estimates from
-#' simulated mark-recapture-recovery data from Cohen et al. (2014).  These all
+#' simulated mark-recapture-recovery data from Cohen et al. (2014). These all
 #' represent the intermediate scenario for all settings (moderate connectivity,
 #' low re-encounter, 100,000 banded in each breeding area).  Each estimate can
-#' be used in \code{estMC} function to estimate MC with uncertainty.  Requires
+#' be used in \code{estMC} function to estimate MC with uncertainty. Requires
 #' internet connection.
 #'
 #' @param number Integer 1 - 100, which simulation and RMark estimate you want
 #'
 #' @return RMark object
 #' @export
-#' @seealso \code{\link{estMC}}
+#' @seealso \code{\link{estStrength}}, \code{\link{estMC}}
+#' @references
+#' Cohen, E. B., J. A. Hostetler, J. A. Royle, and P. P. Marra. 2014. Estimating
+#' migratory connectivity of birds when re-encounter probabilities are
+#' heterogeneous. Ecology and Evolution 4: 1659–1670. \doi{10.1002/ece3.1059}
 getCMRexample <- function(number = 1) {
   obj.name <- paste0('psiB.enc2.band100.', number)
   file.name <- paste0('out_', obj.name, '.rds')
@@ -3632,8 +3636,7 @@ getCMRexample <- function(number = 1) {
 #' Mexico. Ecography 42: 658 - 669.
 #' \doi{10.1111/ecog.03974}
 #'
-#' @examples
-#' \donttest{
+#' @examplesIf interactive() && curl::has_internet() && Sys.getenv("API_KEY")!=""
 #' data('OVENdata')
 #' ovenPsi <- estTransition(isGL = OVENdata$isGL, #Logical vector:light-level GL(T)
 #'                  isTelemetry = !OVENdata$isGL,
@@ -3675,7 +3678,7 @@ getCMRexample <- function(number = 1) {
 #' diff1 <- diffMC(estimates = list(Ovenbird = ovenEst, Theorybird = theorEst),
 #'                 nSamples = 10000, returnSamples = TRUE)
 #'
-#' }
+
 diffMC <- function(estimates, nSamples = 100000, alpha = 0.05,
                    returnSamples = FALSE,
                    approxSigTest = FALSE, sigConst = 0) {
@@ -3796,7 +3799,6 @@ diffMC <- function(estimates, nSamples = 100000, alpha = 0.05,
 #' Mexico. Ecography 42: 658 - 669.
 #' \doi{10.1111/ecog.03974}
 #'
-# @examples
 diffMantel <- function(estimates, nSamples = 100000, alpha = 0.05,
                        returnSamples = FALSE,
                        approxSigTest = FALSE, sigConst = 0) {
@@ -4399,8 +4401,7 @@ estNMC <- function(psi, originRelAbund = NULL,
 #' Mexico. Ecography 42: 658 - 669.
 #' \doi{10.1111/ecog.03974}
 #'
-#' @examples
-#' \donttest{
+#' @examplesIf interactive() && curl::has_internet() && Sys.getenv("API_KEY")!=""
 #' data('OVENdata')
 #' ovenPsi <- estTransition(isGL = OVENdata$isGL, #Logical vector:light-level GL(T)
 #'                  isTelemetry = !OVENdata$isGL,
@@ -4431,7 +4432,6 @@ estNMC <- function(psi, originRelAbund = NULL,
 #' originDist <- distFromPos(originPosCMR, 'ellipsoid')
 #' targetDist <- distFromPos(targetPosCMR, 'ellipsoid')
 #' originRelAbundTrue <- rep(0.25, 4)
-
 #' theorEst <- estStrength(originRelAbund = originRelAbundTrue, psi = fm,
 #'                   originDist = originDist, targetDist = targetDist,
 #'                   originSites = 5:8, targetSites = c(3,2,1,4),
@@ -4442,7 +4442,6 @@ estNMC <- function(psi, originRelAbund = NULL,
 #' diff1 <- diffMC(estimates = list(Ovenbird = ovenEst, Theorybird = theorEst),
 #'                 nSamples = 10000, returnSamples = TRUE)
 #'
-#' }
 trendMC <- function(estimates, nSamples = 100000, alpha = 0.05,
                     returnSamples = FALSE) {
   nEst <- length(estimates)
